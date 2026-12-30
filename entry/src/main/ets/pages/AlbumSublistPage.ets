@@ -2,6 +2,7 @@ import common from '@ohos.app.ability.common';
 import { promptAction } from '@kit.ArkUI';
 import { AlbumSublistApi } from '../features/mine/data/api/AlbumSublistApi';
 import { SubscribedAlbumItem } from '../features/mine/domain/model/MineModels';
+import { ListDataSource } from '../common/ui/ListDataSource';
 import { getSubpageBottomPaddingVp } from '../common/ui/PageLayout';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
@@ -11,13 +12,14 @@ const PAGE_SIZE: number = 25;
 @Component
 export struct AlbumSublistPage {
   @StorageLink('miniPlayerVisible') private miniPlayerVisible: boolean = false;
-  @State albums: SubscribedAlbumItem[] = [];
+  @State @Watch('onItemsChanged') private albums: SubscribedAlbumItem[] = [];
   @State hasMore: boolean = true;
   @State nextOffset: number = 0;
   @State isLoading: boolean = true;
   @State loadingMore: boolean = false;
   @State errorMessage: string = '';
 
+  private dataSource: ListDataSource<SubscribedAlbumItem> = new ListDataSource<SubscribedAlbumItem>();
   private api?: AlbumSublistApi;
   @Consume('pathStack') pathStack: NavPathStack;
 
@@ -26,6 +28,10 @@ export struct AlbumSublistPage {
     const context = getContext(this) as common.UIAbilityContext;
     this.api = new AlbumSublistApi(context);
     void this.loadFirstPage();
+  }
+
+  onItemsChanged(): void {
+    this.dataSource.setData(this.albums);
   }
 
   private async loadFirstPage(): Promise<void> {
@@ -227,7 +233,7 @@ export struct AlbumSublistPage {
         .padding({ bottom: this.getBottomPadding() })
       } else {
         List({ space: 2 }) {
-          ForEach(this.albums, (album: SubscribedAlbumItem) => {
+          LazyForEach(this.dataSource, (album: SubscribedAlbumItem) => {
             ListItem() {
               this.albumRow(album);
             }

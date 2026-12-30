@@ -6,6 +6,7 @@ import {
   HighqualityPlaylistResponse,
   HighqualityPlaylistTagItem
 } from '../features/music/playlist/domain/model/HighqualityPlaylistModels';
+import { ListDataSource } from '../common/ui/ListDataSource';
 import { getSubpageBottomPaddingVp } from '../common/ui/PageLayout';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
@@ -16,7 +17,7 @@ const DEFAULT_TAG: string = '全部';
 @Component
 export struct HighqualityPlaylistsPage {
   @StorageLink('miniPlayerVisible') private miniPlayerVisible: boolean = false;
-  @State private playlists: HighqualityPlaylistItem[] = [];
+  @State @Watch('onItemsChanged') private playlists: HighqualityPlaylistItem[] = [];
   @State private tags: HighqualityPlaylistTagItem[] = [];
   @State private selectedTag: string = DEFAULT_TAG;
   @State private hasMore: boolean = true;
@@ -26,6 +27,7 @@ export struct HighqualityPlaylistsPage {
   @State private loadingMore: boolean = false;
   @State private errorMessage: string = '';
 
+  private dataSource: ListDataSource<HighqualityPlaylistItem> = new ListDataSource<HighqualityPlaylistItem>();
   private api?: HighqualityPlaylistApi;
   @Consume('pathStack') pathStack: NavPathStack;
 
@@ -50,6 +52,10 @@ export struct HighqualityPlaylistsPage {
     } finally {
       this.tagsLoading = false;
     }
+  }
+
+  onItemsChanged(): void {
+    this.dataSource.setData(this.playlists);
   }
 
   private async loadFirstPage(tag: string): Promise<void> {
@@ -317,7 +323,7 @@ export struct HighqualityPlaylistsPage {
         .padding({ bottom: this.getBottomPadding() })
       } else {
         List({ space: 2 }) {
-          ForEach(this.playlists, (playlist: HighqualityPlaylistItem) => {
+          LazyForEach(this.dataSource, (playlist: HighqualityPlaylistItem) => {
             ListItem() {
               this.playlistRow(playlist);
             }

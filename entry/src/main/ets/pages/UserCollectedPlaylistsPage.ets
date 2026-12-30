@@ -2,6 +2,7 @@ import common from '@ohos.app.ability.common';
 import { promptAction } from '@kit.ArkUI';
 import { UserPlaylistApi } from '../features/mine/data/api/UserPlaylistApi';
 import { UserPlaylistItem } from '../features/mine/domain/model/MineModels';
+import { ListDataSource } from '../common/ui/ListDataSource';
 import { getSubpageBottomPaddingVp } from '../common/ui/PageLayout';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
@@ -11,7 +12,7 @@ const PAGE_SIZE: number = 30;
 @Component
 export struct UserCollectedPlaylistsPage {
   @StorageLink('miniPlayerVisible') private miniPlayerVisible: boolean = false;
-  @State playlists: UserPlaylistItem[] = [];
+  @State @Watch('onItemsChanged') private playlists: UserPlaylistItem[] = [];
   @State hasMore: boolean = true;
   @State nextOffset: number = 0;
   @State isLoading: boolean = true;
@@ -19,6 +20,7 @@ export struct UserCollectedPlaylistsPage {
   @State errorMessage: string = '';
   @State userId: number = 0;
 
+  private dataSource: ListDataSource<UserPlaylistItem> = new ListDataSource<UserPlaylistItem>();
   private api?: UserPlaylistApi;
   @Consume('pathStack') pathStack: NavPathStack;
 
@@ -34,6 +36,10 @@ export struct UserCollectedPlaylistsPage {
     }
     this.userId = storedUserId;
     void this.loadFirstPage();
+  }
+
+  onItemsChanged(): void {
+    this.dataSource.setData(this.playlists);
   }
 
   private async loadFirstPage(): Promise<void> {
@@ -230,7 +236,7 @@ export struct UserCollectedPlaylistsPage {
         .padding({ bottom: this.getBottomPadding() })
       } else {
         List({ space: 2 }) {
-          ForEach(this.playlists, (playlist: UserPlaylistItem) => {
+          LazyForEach(this.dataSource, (playlist: UserPlaylistItem) => {
             ListItem() {
               this.playlistRow(playlist);
             }
